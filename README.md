@@ -61,17 +61,27 @@ The **Login Wrapper** example might look like this:
 library(shiny)
 library(scenes)
 
-# Define the different scenes for the app
-login_ui <- fluidPage(
-  textInput("username", "Username"),
-  passwordInput("password", "Password"),
-  actionButton("login", "Login")
+# Define the different scenes for the app, wrapped with
+# `cookies::add_cookie_handlers()` so cookies can be read and written.
+login_ui <- cookies::add_cookie_handlers(
+  fluidPage(
+    textInput("username", "Username"),
+    passwordInput("password", "Password"),
+    actionButton("login", "Login")
+  )
 )
 
-main_ui <- fluidPage(
-  h1("Welcome"),
-  textOutput("username")
+main_ui <- cookies::add_cookie_handlers(
+  fluidPage(
+    h1("Welcome"),
+    textOutput("username")
+  )
 )
+
+# Replace this placeholder with real validation for your auth cookie.
+my_validation_fn <- function(cookie_value) {
+  nzchar(cookie_value)
+}
 
 # Use the `set_scene()` function to define the different scenes, and
 # `change_scene()` to switch between them.
@@ -88,19 +98,23 @@ ui <- change_scene(
 
 server <- function(input, output, session) {
   observeEvent(input$login, {
-    use_cookies_package_to_save_cookie_fn(input$username, input$password)
+    req(input$username, input$password)
+    cookies::set_cookie("validate_login", input$username)
+    session$reload()
   })
 
   output$username <- renderText({
-    input$username
+    cookies::get_cookie("validate_login")
   })
 }
 
 shinyApp(ui = ui, server = server)
 ```
 
-See [{shinyslack}](https://github.com/r4ds/shinyslack) for a fully
-implemented example.
+See `vignette("scenes")` on the [package
+website](https://scenes.shinyworks.org/articles/scenes.html) or
+[{shinyslack}](https://github.com/r4ds/shinyslack) for more complete
+examples.
 
 ## Similar Packages
 
